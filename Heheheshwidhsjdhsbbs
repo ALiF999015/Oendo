@@ -1,0 +1,133 @@
+--[[
+ .____                  ________ ___.    _____                           __                
+ |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
+ |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
+ |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
+ |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
+         \/          \/         \/    \/                \/     \/     \/                   
+          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+
+]]--
+
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "ReyScriptGui"
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Frame utama (supaya bisa drag)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 70)
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, -35)
+mainFrame.BackgroundTransparency = 1
+mainFrame.Parent = gui
+
+-- Tombol keren
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(1, 0, 1, 0)
+button.Text = "Execute Owner Visible"
+button.BackgroundColor3 = Color3.fromRGB(80, 170, 255)
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.Font = Enum.Font.GothamBold
+button.TextSize = 20
+button.Parent = mainFrame
+
+-- Efek UI
+local corner = Instance.new("UICorner", button)
+corner.CornerRadius = UDim.new(0, 15)
+
+local stroke = Instance.new("UIStroke", button)
+stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(255, 255, 255)
+
+local gradient = Instance.new("UIGradient", button)
+gradient.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 190, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(50, 120, 255))
+}
+gradient.Rotation = 45
+
+-- Dragging system
+local dragging, dragInput, dragStart, startPos
+mainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	elseif input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+mainFrame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- Logic klik tombol
+local clickCount = 0
+local maxClicks = 2
+local defaultColor = button.BackgroundColor3
+
+button.MouseEnter:Connect(function()
+	button.BackgroundColor3 = Color3.fromRGB(100, 200, 255)
+end)
+
+button.MouseLeave:Connect(function()
+	button.BackgroundColor3 = defaultColor
+end)
+
+button.MouseButton1Click:Connect(function()
+	if clickCount < maxClicks then
+		clickCount += 1
+		local success, err = pcall(function()
+			local target = player.PlayerGui.Main.Right.Content.Owner
+			if target then
+				target.Visible = true
+			end
+		end)
+
+		if success then
+			button.Text = "Owner Visible ✅"
+			button.BackgroundColor3 = Color3.fromRGB(0, 200, 100) -- Hijau
+		else
+			button.Text = "Failed ❌"
+			button.BackgroundColor3 = Color3.fromRGB(200, 50, 50) -- Merah
+			warn(err)
+		end
+
+		task.delay(2, function()
+			if clickCount < maxClicks then
+				button.Text = "Execute Owner Visible"
+				button.BackgroundColor3 = defaultColor
+			end
+		end)
+
+	else
+		button.Text = "Cannot be executed 3 times"
+		button.BackgroundColor3 = Color3.fromRGB(255, 200, 0) -- Kuning
+		task.delay(2, function()
+			button.Text = "Execute Owner Visible"
+			button.BackgroundColor3 = defaultColor
+		end)
+	end
+end)
